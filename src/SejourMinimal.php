@@ -5,37 +5,55 @@ namespace Bungalows;
 
 final class SejourMinimal
 {
-    private const intervalledate = [
-        '2024-07-01' => '2024-07-31',
-        '2024-08-01' => '2024-08-31',
+    private const PERIODE_NOEL = ['debut' => '12-24', 'fin' => '01-01'];
+    private const NUITS_MINIMALES = [
+        'noel' => 5,
+        'haute_saison' => 3,
+        'autres_periodes' => 1,
     ];
-    private const NOMBRE_NUITS_MINIMUM = [5, 7];
 
     public static function verifierSejourMinimal(string $arrivee, string $depart): array
     {
-        $dateArrivee = Dates::lire($arrivee);
-        $dateDepart = Dates::lire($depart);
-
-        if ($dateArrivee === null || $dateDepart === null) {
+        if (Dates::lire($arrivee) === null || Dates::lire($depart) === null) {
             return ['Une date saisie est invalide.'];
         }
 
-        $erreurs = [];
-        $index = 0;
-        foreach (self::intervalledate as $debut => $fin) {
-            $dateDebut = Dates::lire($debut);
-            $dateFin = Dates::lire($fin);
-            if (($dateDepart > $dateDebut && $dateDepart < $dateFin) || ($dateArrivee > $dateDebut && $dateArrivee < $dateFin)) {
-                $nombreNuits = Dates::ecartJours($arrivee, $depart);
-                $seuil = self::NOMBRE_NUITS_MINIMUM[$index];
-                
-                if ($nombreNuits < $seuil) {
-                    $erreurs[] = "Le séjour doit être d'au moins {$seuil} nuits entre le {$debut} et le {$fin}.";
-                }
+        $nuits = Dates::nuits($arrivee, $depart);
+        $periodeNoel = false;
+        $hauteSaison = false;
+
+        foreach ($nuits as $nuit) {
+            $moisJour = substr($nuit, 5);
+            if (self::dateDansPeriode(
+                $moisJour,
+                self::PERIODE_NOEL['debut'],
+                self::PERIODE_NOEL['fin']
+            )) {
+                $periodeNoel = true;
+            }
+            if (Saison::pourcentage($nuit) === 150) {
+                $hauteSaison = true;
             }
         }
 
-        return $erreurs;
+        $cleMinimum = $periodeNoel
+            ? 'noel'
+            : ($hauteSaison ? 'haute_saison' : 'autres_periodes');
+        $minimum = self::NUITS_MINIMALES[$cleMinimum];
+
+        if (count($nuits) < $minimum) {
+            return ["Le séjour doit durer au moins $minimum nuit(s) pour cette période."];
+        }
+
+        return [];
+    }
+
+    private static function dateDansPeriode(string $date, string $debut, string $fin): bool
+    {
+        if ($debut <= $fin) {
+            return $date >= $debut && $date <= $fin;
+        }
+
+        return $date >= $debut || $date <= $fin;
     }
 }
-?>

@@ -54,7 +54,19 @@ $s = $saisie;
     <label>Date du jour (simulation) <input type="date" name="jour" value="<?= $e($jour) ?>"></label>
     <label>Adultes <input type="number" name="adultes" min="0" value="<?= $e($s['adultes'] ?? 2) ?>"></label>
     <label>Enfants (moins de 12 ans) <input type="number" name="enfants" min="0" value="<?= $e($s['enfants'] ?? 0) ?>"></label>
-    <label>&nbsp;<button type="submit">Calculer le devis</button></label>
+    <label>
+        &nbsp;
+        <button type="submit" formaction="/devis">
+            Calculer le devis
+        </button>
+    </label>
+
+    <label>
+        &nbsp;
+        <button type="submit" formaction="/reserver">
+            Créer la réservation
+        </button>
+    </label>
   </form>
 </section>
 
@@ -72,6 +84,17 @@ $s = $saisie;
         <tr><td><?= $e($libelle) ?></td><td class="n"><?= is_int($valeur) ? $ar($valeur) : $e($valeur) ?></td></tr>
       <?php endforeach; ?>
     </table>
+  <?php endif; ?>
+  <?php if (!empty($resultat['detail'])): ?>
+    <details>
+      <summary>Détail nuit par nuit</summary>
+      <table>
+        <tr><th>Nuit et coefficients</th><th class="n">Prix</th></tr>
+        <?php foreach ($resultat['detail'] as [$nuit, $prix]): ?>
+          <tr><td><?= $e($nuit) ?></td><td class="n"><?= $ar($prix) ?></td></tr>
+        <?php endforeach; ?>
+      </table>
+    </details>
   <?php endif; ?>
   <?php if (!empty($resultat['reservable'])): ?>
     <form method="post" action="/reserver" style="margin-top:12px">
