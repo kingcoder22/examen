@@ -23,6 +23,9 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 3 | 2026-12-18 13:20 | 1 | Sejour max (R4) | `14549d7` | 3 | |
 | 4 | 2026-12-18 14:25 | 2 | Saison (R5) | `c3ef153` | 3 | conflits a corriger |
 | 5 | 2026-12-18 14:36 | 2 | WeekEnd (R6) | `14549d7` | 3 | conflits a corriger |
+| 6 | 2026-12-18 15:53 | 3 | Calcul pourcentage (R13) | `5c08a71` | 2 | conflits a corriger |
+| 7 | 2026-12-18 15:53 | 3 | Valeur penalite selon saison (R14) | `5c08a71` | 2 | conflits a corriger |
+
 
 ## Relectures croisées
 
@@ -30,9 +33,9 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 
 | Niveau | Hash relu | Remarque faite à l'autre | Suite donnée (hash) |
 |---|---|---|---|
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | Initial commit | efficace | 292f74c |
+| 2 | Initialisation | rien a redire | 2f23f46 |
+| 3 | Chevauchement | bon travail | 84f1488 |
 
 ## Étiquettes de fin de niveau posées par moi
 
