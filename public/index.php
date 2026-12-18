@@ -2,11 +2,9 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
-require_once __DIR__ . '/../src/*';
-
+require_once __DIR__ . '/../src/Capacite.php';
 
 use Bungalows\Base;
-use Bungalows\Capacite;
 use Bungalows\Devis;
 use Bungalows\Paiement;
 use Bungalows\Sejour;
@@ -55,65 +53,60 @@ Flight::route('GET /', fn () => page());
 Flight::route('POST /devis', function (): void {
     $saisie = demande();
     $jour = ValidateurDates::jourDuFormulaire();
-
     $erreurs = ValidateurDates::verifierDates(
         $saisie['arrivee'],
         $saisie['depart'],
         $jour
     );
-    $resultat = ['erreurs' => $erreurs, 'lignes' => [], 'reservable' => false];
+    $lignes = [];
 
     if ($erreurs === []) {
         try {
-            $erreurs = (new Devis())->disponibilite($saisie);
+            if (($erreur = Sejour::verifierAdultes($saisie['adultes'])) !== null) {
+                $erreurs[] = $erreur;
+            }
+
+            if (($erreur = Sejour::verifierDuree($saisie['arrivee'], $saisie['depart'])) !== null) {
+                $erreurs[] = $erreur;
+            }
+
+            $requete = Base::ouvrir()->prepare('SELECT capacite FROM bungalow WHERE id = ?');
+            $requete->execute([$saisie['id_bungalow']]);
+            $capacite = $requete->fetchColumn();
+
+            if ($capacite === false) {
+                $erreurs[] = 'Bungalow introuvable.';
+            } else {
+                $places = (new \Capacite())->placesNecessaires(
+                    $saisie['adultes'],
+                    $saisie['enfants']
+                );
+                if ($places > (int) $capacite) {
+                    $erreurs[] = "Capacité dépassée : $places place(s) nécessaire(s) pour une capacité de $capacite.";
+                }
+            }
+
+            if ($erreurs === []) {
+                $erreurs = (new Devis())->disponibilite($saisie);
+            }
+
             if ($erreurs === []) {
                 $paiement = new Paiement();
                 $remise = $paiement->getRemiseApplicable($saisie, $jour);
-                $taxe = $paiement->getTaxe($saisie);
-
-                $resultat['lignes'] = [
+                $lignes = [
                     ['Remise', sprintf('%s (%d %%)', $remise['type'], $remise['pourcentage'])],
-                    ['Taxe de séjour (sur place)', $taxe],
+                    ['Taxe de séjour (sur place)', $paiement->getTaxe($saisie)],
                 ];
             }
         } catch (\Throwable $erreur) {
             $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
                 . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
-    $datesValides = $erreurs === [];
-
-    try {
-        if (($err = Sejour::verifierAdultes($saisie['adultes'])) !== null) {
-            $erreurs[] = $err;
         }
-
-        if ($datesValides && ($err = Sejour::verifierDuree($saisie['arrivee'], $saisie['depart'])) !== null) {
-            $erreurs[] = $err;
-        }
-
-        $stmt = Base::ouvrir()->prepare('SELECT capacite FROM bungalow WHERE id = ?');
-        $stmt->execute([$saisie['id_bungalow']]);
-        $capacite = $stmt->fetchColumn();
-
-        if ($capacite === false) {
-            $erreurs[] = 'Bungalow introuvable.';
-        } elseif (($err = Capacite::verifier($saisie['adultes'], $saisie['enfants'], (int) $capacite)) !== null) {
-            $erreurs[] = $err;
-        }
-
-        if ($datesValides) {
-            $erreurs = array_merge($erreurs, (new Devis())->disponibilite($saisie));
-        }
-    } catch (\Throwable $erreur) {
-        $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
-            . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
     }
-
-    $resultat['erreurs'] = $erreurs;
 
     page([
         'saisie' => $saisie,
-        'resultat' => $resultat,
+        'resultat' => ['erreurs' => $erreurs, 'lignes' => $lignes, 'reservable' => false],
     ]);
 });
-
 Flight::start();
