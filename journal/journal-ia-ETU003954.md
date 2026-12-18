@@ -25,9 +25,13 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 
 ## Bilan personnel (trois à cinq lignes)
 
-1. Un cas où l'IA s'est trompée, et comment vous l'avez repéré : sur les acomptes et methode d'arrondi -> il calculait sur le total pas le net; l'arrondi n'utilise pas intdiv
-2. Une chose comprise grâce à elle : faire une transaction partagée dans une fonction qui appelle une fonction qui ouvre une connexion
-3. Une règle (R1 à R15) que vous savez maintenant expliquer sans elle : la logique d'annulation sur les haute saisons
+1. Un cas où l'IA s'est trompée, et comment vous l'avez repéré : 
+- sur les acomptes  -> il calculait sur le total pas le net
+- methode d'arrondi -> l'arrondi n'utilise pas intdiv
+2. Une chose comprise grâce à elle : 
+- faire une transaction partagée dans une fonction qui appelle une fonction qui ouvre une connexion
+3. Une règle (R1 à R15) que vous savez maintenant expliquer sans elle : 
+- la logique d'annulation sur les haute saisons
 
 ## Déclaration
 
