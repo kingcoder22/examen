@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-
-function placesNecessaires(int $adultes, int $enfants): int
+final class Capacite{
+    function placesNecessaires(int $adultes, int $enfants): int
 {
     return $adultes + intdiv($enfants + 1, 2);
 }
@@ -13,4 +13,5 @@ function verifierCapacite(int $adultes, int $enfants, int $capacite): ?string
         return "Capacité dépassée : $places place(s) nécessaire(s) pour une capacité de $capacite.";
     }
     return null;
+}
 }
