@@ -21,6 +21,8 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 1 | 2026-12-18 12:26 | 1 | Validation (R1) | `8b7c677` | 2 | conflits a corriger |
 | 2 | 2026-12-18 13:20 | 1 | Capacite (R3) | `14549d7` | 3 | |
 | 3 | 2026-12-18 13:20 | 1 | Sejour max (R4) | `14549d7` | 3 | |
+| 4 | 2026-12-18 14:25 | 2 | Saison (R5) | `c3ef153` | 3 | conflits a corriger |
+| 5 | 2026-12-18 14:36 | 2 | WeekEnd (R6) | `14549d7` | 3 | conflits a corriger |
 
 ## Relectures croisées
 

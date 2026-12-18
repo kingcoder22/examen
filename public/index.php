@@ -12,6 +12,7 @@ use Bungalows\Sejour;
 use Bungalows\SejourMinimal;
 use Bungalows\ValidateurDates;
 use Bungalows\WeekEnd;
+use Bungalows\Annulation;
 use Bungalows\Reservation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -73,6 +74,12 @@ Flight::route('POST /devis', function (): void {
             if (($erreur = Sejour::verifierDuree($saisie['arrivee'], $saisie['depart'])) !== null) {
                 $erreurs[] = $erreur;
             }
+        }
+
+        // capacité + prix de base du bungalow
+        $stmt = Base::ouvrir()->prepare('SELECT capacite, prix_base FROM bungalow WHERE id = ?');
+        $stmt->execute([$saisie['id_bungalow']]);
+        $bungalow = $stmt->fetch();
 
             $requete = Base::ouvrir()->prepare(
                 'SELECT capacite, prix_base FROM bungalow WHERE id = ?'
@@ -144,6 +151,58 @@ Flight::route('POST /devis', function (): void {
         ],
     ]);
 });
+
+Flight::route('POST /annuler/@id', function (string $id): void {
+    $jour = ValidateurDates::jourDuFormulaire(); 
+
+    try {
+        $db = Base::ouvrir();
+
+        $stmt = $db->prepare('SELECT * FROM reservation WHERE id = ?');
+        $stmt->execute([(int) $id]);
+        $reservation = $stmt->fetch();
+
+        if ($reservation === false) {
+            page(['message' => ['type' => 'erreur', 'texte' => 'Réservation introuvable.']]);
+            return;
+        }
+
+        if ($reservation['statut'] !== 'CONFIRMEE') {
+            page(['message' => ['type' => 'erreur', 'texte' => 'Cette réservation est déjà annulée.']]);
+            return;
+        }
+
+        $calcul = Annulation::calculer(
+            (int) $reservation['net'],
+            (int) $reservation['verse'],
+            $reservation['arrivee'],
+            $jour
+        );
+
+        $maj = $db->prepare(
+            "UPDATE reservation
+             SET statut = 'ANNULEE', penalite = ?, remboursement = ?, annulee_le = ?
+             WHERE id = ?"
+        );
+        $maj->execute([$calcul['penalite'], $calcul['remboursement'], $jour, (int) $id]);
+
+        $texte = sprintf(
+            'Réservation %d annulée. Pénalité : %d Ar, remboursement : %d Ar',
+            (int) $id,
+            $calcul['penalite'],
+            $calcul['remboursement']
+        );
+        if ($calcul['reste_du'] > 0) {
+            $texte .= sprintf(', reste dû : %d Ar', $calcul['reste_du']);
+        }
+
+        page(['message' => ['type' => 'ok', 'texte' => $texte . '.']]);
+    } catch (\Throwable $erreur) {
+        page(['message' => ['type' => 'erreur', 'texte' => 'Erreur : ' . $erreur->getMessage()]]);
+    }
+});
+
+Flight::start();
 Flight::route('POST /reserver', function (): void {
     Reservation::reserver(demande());
 });
