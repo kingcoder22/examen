@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -7,6 +7,7 @@ use Bungalows\Base;
 use Bungalows\Capacite;
 use Bungalows\Dates;
 use Bungalows\Devis;
+use Bungalows\Paiement;
 use Bungalows\Prix;
 use Bungalows\Saison;
 use Bungalows\Sejour;
@@ -58,11 +59,8 @@ Flight::route('POST /devis', function (): void {
     $lignes = [];
     $detail = [];
 
-    $erreurs = ValidateurDates::verifierDates(
-        $saisie['arrivee'],
-        $saisie['depart'],
-        ValidateurDates::jourDuFormulaire()
-    );
+    $jour = ValidateurDates::jourDuFormulaire();
+    $erreurs = ValidateurDates::verifierDates($saisie['arrivee'], $saisie['depart'], $jour);
     $datesValides = $erreurs === [];
 
     try {
@@ -70,8 +68,14 @@ Flight::route('POST /devis', function (): void {
             $erreurs[] = $err;
         }
 
-        if ($datesValides && ($err = Sejour::verifierDuree($saisie['arrivee'], $saisie['depart'])) !== null) {
-            $erreurs[] = $err;
+        if ($datesValides) {
+            if (($err = Sejour::verifierDuree($saisie['arrivee'], $saisie['depart'])) !== null) {
+                $erreurs[] = $err;
+            }
+            $minimal = Sejour::verifierSejourMinimal($saisie['arrivee'], $saisie['depart']);
+            if ($minimal !== []) {
+                $erreurs = array_merge($erreurs, $minimal);
+            }
         }
 
         // capacité + prix de base du bungalow
@@ -89,8 +93,8 @@ Flight::route('POST /devis', function (): void {
             $erreurs = array_merge($erreurs, (new Devis())->disponibilite($saisie));
         }
 
-        // prix par nuit : base × saison% × week-end% / 10 000, seulement si tout est valide
         if ($erreurs === []) {
+            // prix par nuit : base × saison% × week-end% / 10 000
             $total = 0;
             foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
                 $prix = Prix::nuit((int) $bungalow['prix_nuit'], $nuit);
@@ -101,6 +105,12 @@ Flight::route('POST /devis', function (): void {
                 $total += $prix;
             }
             $lignes[] = ['Total des nuits', $total];
+
+            // remise et taxe de séjour
+            $paiement = new Paiement();
+            $remise = $paiement->getRemiseApplicable($saisie, $jour);
+            $lignes[] = ['Remise', sprintf('%s (%d %%)', $remise['type'], $remise['pourcentage'])];
+            $lignes[] = ['Taxe de séjour (sur place)', $paiement->getTaxe($saisie)];
         }
     } catch (\Throwable $erreur) {
         $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()

@@ -18,8 +18,9 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 1 | 18/12 11h39 | 1 | Disponibilité (R2) : chevauchements et fermetures | `84f1488` | reservation bungalow ylan le 04 mars au 06 chevauchement, reservation bungalow vanille le 01 mars au 08 mars 2027, le bungalow est fermé pour cette periode| Périodes interprétées avec arrivée incluse et départ exclu |
-| 2 | | | | | | |
-| 3 | | | | | | |
+| 2 | 18/12 12h34 | 1 | Correction et centralisation de la validation des dates (R1) | `97f6446` |  | Fonctions regroupées dans `ValidateurDates` |
+| 3 | 18/12 13h41 | 2 | Tarification : remises, taxe de séjour et acompte (R8–R12) | `7e069d3` |  | Remises longue durée et fidélité, choix de la remise, taxe et acompte ajoutés dans `Paiement`  |
+| 4 | 18/12 14h26 | 2 | Séjour minimal (R7) | `ae3bd10` |  | Règle ajoutée dans `SejourMinimal` et appelée par la route du devis |
 
 ## Relectures croisées
 
