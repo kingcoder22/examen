@@ -2,6 +2,7 @@
 $e = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 $ar = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
 $s = $saisie;
+$r = $recherche;
 ?><!doctype html>
 <html lang="fr">
 <head>
@@ -54,8 +55,45 @@ $s = $saisie;
     <label>Date du jour (simulation) <input type="date" name="jour" value="<?= $e($jour) ?>"></label>
     <label>Adultes <input type="number" name="adultes" min="0" value="<?= $e($s['adultes'] ?? 2) ?>"></label>
     <label>Enfants (moins de 12 ans) <input type="number" name="enfants" min="0" value="<?= $e($s['enfants'] ?? 0) ?>"></label>
-    <label>&nbsp;<button type="submit">Calculer le devis</button></label>
+    <label>
+        &nbsp;
+        <button type="submit" formaction="/devis">
+            Calculer le devis
+        </button>
+    </label>
+
+    <label>
+        &nbsp;
+        <button type="submit" formaction="/reserver">
+            Créer la réservation
+        </button>
+    </label>
   </form>
+</section>
+
+<section>
+  <h2>Prochaine arrivée libre</h2>
+  <form method="post" action="/prochaine-arrivee" class="grille">
+    <label>Bungalow
+      <select name="id_bungalow">
+        <?php foreach ($bungalows as $b): ?>
+          <option value="<?= $e($b['id']) ?>" <?= ((int) ($r['id_bungalow'] ?? 1) === (int) $b['id']) ? 'selected' : '' ?>>
+            <?= $e($b['nom']) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <label>Nombre de nuits
+      <input type="number" name="nuits" min="1" max="30" value="<?= $e($r['nuits'] ?? 1) ?>">
+    </label>
+    <label>Début de recherche
+      <input type="date" name="date_debut" value="<?= $e($r['date_debut'] ?? $jour) ?>">
+    </label>
+    <label>&nbsp;<button type="submit">Chercher</button></label>
+  </form>
+  <?php if ($rechercheMessage !== null): ?>
+    <p><?= $e($rechercheMessage) ?></p>
+  <?php endif; ?>
 </section>
 
 <?php if ($resultat): ?>
@@ -74,8 +112,10 @@ $s = $saisie;
     </table>
   <?php endif; ?>
   <?php if (!empty($resultat['detail'])): ?>
-    <details><summary>Détail nuit par nuit</summary>
+    <details>
+      <summary>Détail nuit par nuit</summary>
       <table>
+        <tr><th>Nuit et coefficients</th><th class="n">Prix</th></tr>
         <?php foreach ($resultat['detail'] as [$nuit, $prix]): ?>
           <tr><td><?= $e($nuit) ?></td><td class="n"><?= $ar($prix) ?></td></tr>
         <?php endforeach; ?>

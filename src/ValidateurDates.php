@@ -8,7 +8,11 @@ final class ValidateurDates
     public static function jourDuFormulaire(): string
     {
         $donnees = \Flight::request()->data;
-        $jour = (string) ($donnees->jour ?: \Flight::request()->query->jour);
+        $jour = (string) (
+            $donnees->jour
+            ?? \Flight::request()->query->jour
+            ?? ''
+        );
 
         return $jour !== '' ? $jour : date('Y-m-d');
     }
