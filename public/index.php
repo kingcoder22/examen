@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../src/*';
+
 
 use Bungalows\Base;
 use Bungalows\Devis;
@@ -47,6 +49,7 @@ function demande(): array
 
 Flight::route('GET /', fn () => page());
 
+
 Flight::route('POST /devis', function (): void {
     $saisie = demande();
     $erreurs = ValidateurDates::verifierDates(
@@ -54,15 +57,30 @@ Flight::route('POST /devis', function (): void {
         $saisie['depart'],
         ValidateurDates::jourDuFormulaire()
     );
+    $datesValides = $erreurs === [];
 
-    // Ne contrôle la disponibilité que si les dates sont valides.
-    if ($erreurs === []) {
-        try {
-            $erreurs = (new Devis())->disponibilite($saisie);
-        } catch (\Throwable $erreur) {
-            $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
-                . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
+    try {
+        // R3 : capacité du bungalow
+        $stmt = Base::ouvrir()->prepare('SELECT capacite FROM bungalow WHERE id = ?');
+        $stmt->execute([$saisie['id_bungalow']]);
+        $capacite = $stmt->fetchColumn();
+
+        if ($capacite === false) {
+            $erreurs[] = 'Bungalow introuvable.';
+        } else {
+            $err = verifierCapacite($saisie['adultes'], $saisie['enfants'], (int) $capacite);
+            if ($err !== null) {
+                $erreurs[] = $err;
+            }
         }
+
+        // Disponibilité : seulement si les dates sont valides.
+        if ($datesValides) {
+            $erreurs = array_merge($erreurs, (new Devis())->disponibilite($saisie));
+        }
+    } catch (\Throwable $erreur) {
+        $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
+            . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
     }
 
     page([
