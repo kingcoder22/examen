@@ -51,10 +51,133 @@ function jourDuFormulaire(): string
     return $jour !== '' ? $jour : date('Y-m-d');
 }
 
-Flight::route('GET /', fn () => page());
-
-Flight::route('POST /devis', function (): void {
+Flight::route('GET /', fn () => page());Flight::route('POST /devis', function () {
     $saisie = demande();
+    $erreurs = verifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});
+
+function dateValide(String $s): bool{
+    $date = DateTime::createFromFormat('Y-m-d', $s);
+    return $date !==false && $date->format('Y-m-d') === $s;
+}
+Flight::route('POST /devis', function () {
+    $saisie = demande();
+    $erreurs = verifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});
+function verifierDate(string $arrivee, string $depart, stFlight::route('POST /devis', function () {
+    $saisie = demande();
+    $erreurs = verifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [Flight::route('POST /devis', function () {
+    $saisie = demande();
+    $erreurs = verifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});ring $jour): ?string
+{
+    if (!dateValide($arrivee)) return "La date d'arrivée n'est pas valide";
+    if (!dateValide($depart))  return "La date de départ n'est pas valide";
+
+    if ($arrivee < $jour)    return "La date d'arrivée ne peut pas être dans le passé";
+    if ($depart <= $arrivee) return "La date de départ doit être strictement après l'arrivée";
+
+    
+    return null;
+
+}Flight::route('POST /devis', function () {
+    $saisie = demande();
+    $erreurs = verifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});
+
+// À AJOUTER PAR VOUS (voir tp-etudiant.md) :
+//   POST /devis          calcule et affiche le devis, ou les refus
+
+Flight::route('POST /devis', function () {
+    $saisie = demande();
+    $erreurs = verFlight::route('POST /devis', function () {
+    $saisie = demande();
+    $erreurs = verifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});ifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+Flight::route('POST /devis', function (): void {
+    $saisie = demande();Flight::route('POST /devis', function () {
+    $saisie = demande();
+    $erreurs = verifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});
     try {
         $refus = (new Devis())->disponibilite($saisie);
     } catch (\Throwable $erreur) {
@@ -64,9 +187,86 @@ Flight::route('POST /devis', function (): void {
         ];
     }
 
+    page([Flight::route('POST /devis', function () {
+    $saisie = demande();
+    $erreurs = verifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+
     page([
         'saisie' => $saisie,
         'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});
+        'saisie' => $saisie,
+        'resultat' => [Flight::route('POST /devis', function () {
+    $saisie = demande();
+    $erreurs = verifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});
+            'erreurs' => $erreurs,
+            'lignes' => [],Flight::route('POST /devis', function () {
+    $saisie = demande();
+    $erreurs = verifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],Flight::route('POST /devis', function () {
+    $saisie = demande();
+    $erreurs = verifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});Flight::route('POST /devis', function () {
+    $saisie = demande();
+    $erreurs = verifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});
             'erreurs' => $refus,
             'lignes' => $refus === [] ? [['Résultat', 'Demande acceptable']] : [],
             'reservable' => false,
