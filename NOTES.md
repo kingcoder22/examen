@@ -1,15 +1,17 @@
 # Notes du binôme
 
-**Binôme :** Alan RANDRIAMIRADO (personne A) et Rayan RAHOLISON (personne B)  
+**Binôme :** Alan RANDRIAMIRADO (personne A, kingcoder22) et Rayan RAHOLISON (personne B)  
 **Groupe / classe :** p18/A
 
 ## Répartition du travail
 
-| Niveau | Personne A : kingcoder22 | Personne B |
+| Niveau | Personne A : kingcoder22 | Personne B : Rayan |
 |---|---|---|
-| 1 | Validation de la demande (R1, R3, R4) | Disponibilité (R2) |
-| 2 | Saisons et séjour minimal (R5 à R7) | Remises, taxe et acompte (R8 à R12) |
-| 3 | Annulation (R13, R14) | Réservation sûre (R9, R15) |
+| 1 | Disponibilité (R2, contribution partagée) | Validation (R1, R3, R4) |
+| 2 | Séjour minimal et paiement (R7 à R12) | Saisons et week-end (R5, R6) |
+| 3 | Réservation sûre (R15) | Annulation (R13, R14) |
+
+Répartition établie à partir des commits : A a notamment fait `84f1488`, `e2d1cd5`, `7e069d3` et `7b8dd73`. B a fait `8b7c677`, `14549d7`, `c3ef153` et `8ceba96`. R2 apparaît dans les commits des deux personnes.
 
 ## Architecture choisie
 
