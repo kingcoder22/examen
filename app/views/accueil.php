@@ -73,6 +73,17 @@ $s = $saisie;
       <?php endforeach; ?>
     </table>
   <?php endif; ?>
+  <?php if (!empty($resultat['detail'])): ?>
+    <details>
+      <summary>Détail nuit par nuit</summary>
+      <table>
+        <tr><th>Nuit et coefficients</th><th class="n">Prix</th></tr>
+        <?php foreach ($resultat['detail'] as [$nuit, $prix]): ?>
+          <tr><td><?= $e($nuit) ?></td><td class="n"><?= $ar($prix) ?></td></tr>
+        <?php endforeach; ?>
+      </table>
+    </details>
+  <?php endif; ?>
   <?php if (!empty($resultat['reservable'])): ?>
     <form method="post" action="/reserver" style="margin-top:12px">
       <?php foreach (['id_bungalow', 'nom_client', 'email', 'arrivee', 'depart', 'adultes', 'enfants'] as $c): ?>

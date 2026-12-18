@@ -1,38 +1,46 @@
 <?php
-namespace Bungalows;
-use Bungalows\Base;
+declare(strict_types=1);
 
-class Devis
+namespace Bungalows;
+
+final class Devis
 {
-    public function disponibilite($demande): array{
-        $refus = [];
-        $db = Base::ouvrir();
-        $id_bungalow = $demande['id_bungalow'];
-        $result = $db->query('SELECT * FROM bungalow ORDER BY id')->fetchAll();
-        $reservations = $db->query('SELECT r.* FROM reservation r where id_bungalow = ' . $demande['id_bungalow'] . ' ORDER BY r.arrivee, r.id')->fetchAll();
-        $fermetures = $db->query('SELECT * FROM fermeture WHERE id_bungalow = ' . $demande['id_bungalow'] . ' ORDER BY id')->fetchAll();
-        
-        foreach ($reservations as $reservation) {
-            $arrivee = $reservation['arrivee'];
-            $depart = $reservation['depart'];
-            $demande_arrivee = $demande['arrivee'];
-            $demande_depart = $demande['depart'];
-            if (($demande_arrivee >= $arrivee && $demande_arrivee < $depart) || ($demande_depart > $arrivee && $demande_depart <= $depart)) {
-                $refus[] = "Le bungalow est déjà réservé pour cette période.";
-                break;
-            }
+    public function disponibilite(array $demande): array
+    {
+        $requete = Base::ouvrir()->prepare(
+            "SELECT
+                EXISTS (
+                    SELECT 1 FROM reservation
+                    WHERE id_bungalow = :id_reservation
+                      AND statut = 'CONFIRMEE'
+                      AND :arrivee_reservation < depart
+                      AND :depart_reservation > arrivee
+                ) AS reservation_occupee,
+                EXISTS (
+                    SELECT 1 FROM fermeture
+                    WHERE id_bungalow = :id_fermeture
+                      AND :arrivee_fermeture < fin
+                      AND :depart_fermeture > debut
+                ) AS bungalow_ferme"
+        );
+        $requete->execute([
+            'id_reservation' => $demande['id_bungalow'],
+            'arrivee_reservation' => $demande['arrivee'],
+            'depart_reservation' => $demande['depart'],
+            'id_fermeture' => $demande['id_bungalow'],
+            'arrivee_fermeture' => $demande['arrivee'],
+            'depart_fermeture' => $demande['depart'],
+        ]);
+        $disponibilite = $requete->fetch();
+
+        $erreurs = [];
+        if ((int) $disponibilite['reservation_occupee'] === 1) {
+            $erreurs[] = 'Le bungalow est déjà réservé pour cette période.';
         }
-        foreach ($fermetures as $fermeture) {
-            $arrivee = $fermeture['debut'];
-            $depart = $fermeture['fin'];
-            $demande_arrivee = $demande['arrivee'];
-            $demande_depart = $demande['depart'];
-            if (($demande_arrivee >= $arrivee && $demande_arrivee < $depart) || ($demande_depart > $arrivee && $demande_depart <= $depart)) {
-                $refus[] = "Le bungalow est fermé pour cette période.";
-                break;
-            }
+        if ((int) $disponibilite['bungalow_ferme'] === 1) {
+            $erreurs[] = 'Le bungalow est fermé pour cette période.';
         }
-        return $refus;
+
+        return $erreurs;
     }
 }
-?>

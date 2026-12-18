@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -11,6 +11,7 @@ use Bungalows\Paiement;
 use Bungalows\Prix;
 use Bungalows\Saison;
 use Bungalows\Sejour;
+use Bungalows\SejourMinimal;
 use Bungalows\ValidateurDates;
 use Bungalows\WeekEnd;
 
@@ -42,13 +43,13 @@ function demande(): array
     $donnees = Flight::request()->data;
 
     return [
-        'id_bungalow' => (int) $donnees->id_bungalow,
-        'nom_client' => trim((string) $donnees->nom_client),
-        'email' => trim((string) $donnees->email),
-        'arrivee' => (string) $donnees->arrivee,
-        'depart' => (string) $donnees->depart,
-        'adultes' => (int) $donnees->adultes,
-        'enfants' => (int) $donnees->enfants,
+        'id_bungalow' => (int) ($donnees->id_bungalow ?? 0),
+        'nom_client' => trim((string) ($donnees->nom_client ?? '')),
+        'email' => trim((string) ($donnees->email ?? '')),
+        'arrivee' => (string) ($donnees->arrivee ?? ''),
+        'depart' => (string) ($donnees->depart ?? ''),
+        'adultes' => (int) ($donnees->adultes ?? 0),
+        'enfants' => (int) ($donnees->enfants ?? 0),
     ];
 }
 
@@ -58,63 +59,80 @@ Flight::route('POST /devis', function (): void {
     $saisie = demande();
     $lignes = [];
     $detail = [];
-
     $jour = ValidateurDates::jourDuFormulaire();
-    $erreurs = ValidateurDates::verifierDates($saisie['arrivee'], $saisie['depart'], $jour);
-    $datesValides = $erreurs === [];
+    $erreurs = ValidateurDates::verifierDates(
+        $saisie['arrivee'],
+        $saisie['depart'],
+        $jour
+    );
 
-    try {
-        if (($err = Sejour::verifierAdultes($saisie['adultes'])) !== null) {
-            $erreurs[] = $err;
-        }
-
-        if ($datesValides) {
-            if (($err = Sejour::verifierDuree($saisie['arrivee'], $saisie['depart'])) !== null) {
-                $erreurs[] = $err;
+    if ($erreurs === []) {
+        try {
+            if (($erreur = Sejour::verifierAdultes($saisie['adultes'])) !== null) {
+                $erreurs[] = $erreur;
             }
-            $minimal = Sejour::verifierSejourMinimal($saisie['arrivee'], $saisie['depart']);
-            if ($minimal !== []) {
-                $erreurs = array_merge($erreurs, $minimal);
+            if (($erreur = Sejour::verifierDuree($saisie['arrivee'], $saisie['depart'])) !== null) {
+                $erreurs[] = $erreur;
             }
-        }
 
-        // capacité + prix de base du bungalow
-        $stmt = Base::ouvrir()->prepare('SELECT capacite, prix_nuit FROM bungalow WHERE id = ?');
-        $stmt->execute([$saisie['id_bungalow']]);
-        $bungalow = $stmt->fetch();
+            $requete = Base::ouvrir()->prepare(
+                'SELECT capacite, prix_base FROM bungalow WHERE id = ?'
+            );
+            $requete->execute([$saisie['id_bungalow']]);
+            $bungalow = $requete->fetch();
 
-        if ($bungalow === false) {
-            $erreurs[] = 'Bungalow introuvable.';
-        } elseif (($err = Capacite::verifier($saisie['adultes'], $saisie['enfants'], (int) $bungalow['capacite'])) !== null) {
-            $erreurs[] = $err;
-        }
+            if ($bungalow === false) {
+                $erreurs[] = 'Bungalow introuvable.';
+            } elseif (($erreur = Capacite::verifier(
+                $saisie['adultes'],
+                $saisie['enfants'],
+                (int) $bungalow['capacite']
+            )) !== null) {
+                $erreurs[] = $erreur;
+            }
 
-        if ($datesValides) {
-            $erreurs = array_merge($erreurs, (new Devis())->disponibilite($saisie));
-        }
+            if ($erreurs === []) {
+                $erreurs = array_merge(
+                    SejourMinimal::verifierSejourMinimal($saisie['arrivee'], $saisie['depart']),
+                    (new Devis())->disponibilite($saisie)
+                );
+            }
 
-        if ($erreurs === []) {
-            // prix par nuit : base × saison% × week-end% / 10 000
-            $total = 0;
-            foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
-                $prix = Prix::nuit((int) $bungalow['prix_nuit'], $nuit);
-                $detail[] = [
-                    $nuit . ' (' . Saison::pourcentage($nuit) . ' % × ' . WeekEnd::pourcentage($nuit) . ' %)',
-                    $prix,
+            if ($erreurs === []) {
+                $nuits = Dates::nuits($saisie['arrivee'], $saisie['depart']);
+                $sousTotal = 0;
+                foreach ($nuits as $nuit) {
+                    $prixNuit = Prix::nuit((int) $bungalow['prix_base'], $nuit);
+                    $detail[] = [
+                        $nuit . ' (' . Saison::pourcentage($nuit) . ' % saison × '
+                            . WeekEnd::pourcentage($nuit) . ' % week-end)',
+                        $prixNuit,
+                    ];
+                    $sousTotal += $prixNuit;
+                }
+
+                $paiement = new Paiement();
+                $remise = $paiement->appliquerRemise($saisie, $sousTotal, $jour);
+                $net = $sousTotal - $remise['montant'];
+                $taxe = $paiement->getTaxe($saisie);
+                $total = $net + $taxe;
+                $acompte = $paiement->getAcompte($saisie, $net, $jour);
+
+                $lignes = [
+                    ['Nombre de nuits', count($nuits) . ' nuit(s)'],
+                    ['Sous-total', $sousTotal],
+                    ['Remise', sprintf('%s (%d %%)', $remise['type'], $remise['pourcentage'])],
+                    ['Montant de la remise', $remise['montant']],
+                    ['Net', $net],
+                    ['Taxe de séjour (sur place)', $taxe],
+                    ['Total', $total],
+                    ['Acompte (en ligne)', $acompte],
                 ];
-                $total += $prix;
             }
-            $lignes[] = ['Total des nuits', $total];
-
-            // remise et taxe de séjour
-            $paiement = new Paiement();
-            $remise = $paiement->getRemiseApplicable($saisie, $jour);
-            $lignes[] = ['Remise', sprintf('%s (%d %%)', $remise['type'], $remise['pourcentage'])];
-            $lignes[] = ['Taxe de séjour (sur place)', $paiement->getTaxe($saisie)];
+        } catch (\Throwable $erreur) {
+            $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
+                . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
         }
-    } catch (\Throwable $erreur) {
-        $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
-            . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
     }
 
     page([
@@ -127,5 +145,4 @@ Flight::route('POST /devis', function (): void {
         ],
     ]);
 });
-
 Flight::start();
