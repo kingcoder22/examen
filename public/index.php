@@ -2,14 +2,16 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
-require_once __DIR__ . '/../src/*';
-
 
 use Bungalows\Base;
 use Bungalows\Capacite;
+use Bungalows\Dates;
 use Bungalows\Devis;
+use Bungalows\Prix;
+use Bungalows\Saison;
 use Bungalows\Sejour;
 use Bungalows\ValidateurDates;
+use Bungalows\WeekEnd;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -87,14 +89,15 @@ Flight::route('POST /devis', function (): void {
             $erreurs = array_merge($erreurs, (new Devis())->disponibilite($saisie));
         }
 
-        // prix par nuit selon la saison, seulement si tout est valide
+        // prix par nuit : base × saison% × week-end% / 10 000, seulement si tout est valide
         if ($erreurs === []) {
             $total = 0;
             foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
-                $pct = Saison::pourcentage($nuit);
-                // base × saison% / 100, arrondi à l'ariary le plus proche (0,5 vers le haut)
-                $prix = intdiv(2 * (int) $bungalow['prix_nuit'] * $pct + 100, 200);
-                $detail[] = [$nuit . " ($pct %)", $prix];
+                $prix = Prix::nuit((int) $bungalow['prix_nuit'], $nuit);
+                $detail[] = [
+                    $nuit . ' (' . Saison::pourcentage($nuit) . ' % × ' . WeekEnd::pourcentage($nuit) . ' %)',
+                    $prix,
+                ];
                 $total += $prix;
             }
             $lignes[] = ['Total des nuits', $total];
