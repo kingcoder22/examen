@@ -74,12 +74,6 @@ Flight::route('POST /devis', function (): void {
             if (($erreur = Sejour::verifierDuree($saisie['arrivee'], $saisie['depart'])) !== null) {
                 $erreurs[] = $erreur;
             }
-        }
-
-        // capacité + prix de base du bungalow
-        $stmt = Base::ouvrir()->prepare('SELECT capacite, prix_base FROM bungalow WHERE id = ?');
-        $stmt->execute([$saisie['id_bungalow']]);
-        $bungalow = $stmt->fetch();
 
             $requete = Base::ouvrir()->prepare(
                 'SELECT capacite, prix_base FROM bungalow WHERE id = ?'
@@ -169,6 +163,14 @@ Flight::route('POST /annuler/@id', function (string $id): void {
 
         if ($reservation['statut'] !== 'CONFIRMEE') {
             page(['message' => ['type' => 'erreur', 'texte' => 'Cette réservation est déjà annulée.']]);
+            return;
+        }
+
+        if (Dates::lire($jour) === null) {
+            throw new \InvalidArgumentException('Date d’annulation invalide.');
+        }
+        if ($jour >= $reservation['depart']) {
+            page(['message' => ['type' => 'erreur', 'texte' => 'Le séjour est déjà terminé.']]);
             return;
         }
 

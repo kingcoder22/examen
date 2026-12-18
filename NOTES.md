@@ -11,7 +11,7 @@
 | 2 | Séjour minimal et paiement (R7 à R12) | Saisons et week-end (R5, R6) |
 | 3 | Réservation sûre (R15) | Annulation (R13, R14) |
 
-Répartition établie à partir des commits : A a notamment fait `84f1488`, `e2d1cd5`, `7e069d3` et `7b8dd73`. B a fait `8b7c677`, `14549d7`, `c3ef153` et `8ceba96`. R2 apparaît dans les commits des deux personnes.
+Répartition établie à partir des commits : A a notamment fait `84f1488`, `e2d1cd5`, `7e069d3` et `7b8dd73`. B a fait `8b7c677`, `14549d7`, `c3ef153`, `8ceba96` et `5c08a71` (R13-R14). R2 apparaît dans les commits des deux personnes.
 
 ## Architecture choisie
 
@@ -22,6 +22,7 @@ Répartition établie à partir des commits : A a notamment fait `84f1488`, `e2d
 - `Devis` : vérifie les réservations et fermetures qui chevauchent.
 - `Saison`, `WeekEnd` et `Prix` : calculent le prix des nuits.
 - `Paiement` : calcule les remises, la taxe et l'acompte.
+- `Annulation` : calcule le palier, la pénalité, le remboursement et le reste dû (R13-R14).
 - `Reservation` : vérifie la disponibilité dans une transaction SQLite, puis enregistre la réservation.
 
 ## Cas limites repérés

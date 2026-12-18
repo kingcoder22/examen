@@ -17,7 +17,7 @@ final class Annulation
         $ecart = Dates::ecartJours($annulation, $arrivee);
 
         if ($ecart < 0) {
-            throw new \InvalidArgumentException("Annulation impossible après l'arrivée.");
+            return 100;
         }
         if (Saison::pourcentage($arrivee) === 150) {
             if ($ecart >= 28) {
