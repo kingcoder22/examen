@@ -14,6 +14,7 @@ use Bungalows\ValidateurDates;
 use Bungalows\WeekEnd;
 use Bungalows\Annulation;
 use Bungalows\Reservation;
+use Bungalows\RechercheDisponibilite;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -34,6 +35,8 @@ function page(array $extra = []): void
         'saisie' => [],
         'resultat' => null,
         'message' => null,
+        'recherche' => [],
+        'rechercheMessage' => null,
     ]);
 }
 
@@ -144,6 +147,30 @@ Flight::route('POST /devis', function (): void {
             'reservable' => false,
         ],
     ]);
+});
+
+Flight::route('POST /prochaine-arrivee', function (): void {
+    $donnees = Flight::request()->data;
+    $recherche = [
+        'id_bungalow' => (int) ($donnees->id_bungalow ?? 0),
+        'nuits' => (int) ($donnees->nuits ?? 0),
+        'date_debut' => (string) ($donnees->date_debut ?? ''),
+    ];
+
+    try {
+        $date = RechercheDisponibilite::prochaineArrivee(
+            $recherche['id_bungalow'],
+            $recherche['nuits'],
+            $recherche['date_debut']
+        );
+        $message = $date === null
+            ? 'Aucune arrivée libre trouvée dans l’année.'
+            : 'Prochaine arrivée libre : ' . $date;
+    } catch (\Throwable $erreur) {
+        $message = $erreur->getMessage();
+    }
+
+    page(['recherche' => $recherche, 'rechercheMessage' => $message]);
 });
 
 Flight::route('POST /annuler/@id', function (string $id): void {

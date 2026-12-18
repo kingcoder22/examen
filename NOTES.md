@@ -23,6 +23,7 @@ Répartition établie à partir des commits : A a notamment fait `84f1488`, `e2d
 - `Saison`, `WeekEnd` et `Prix` : calculent le prix des nuits.
 - `Paiement` : calcule les remises, la taxe et l'acompte.
 - `Annulation` : calcule le palier, la pénalité, le remboursement et le reste dû (R13-R14).
+- `RechercheDisponibilite` : cherche une arrivée libre pour une durée donnée dans l'année.
 - `Reservation` : vérifie la disponibilité dans une transaction SQLite, puis enregistre la réservation.
 
 ## Cas limites repérés

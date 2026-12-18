@@ -2,6 +2,7 @@
 $e = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 $ar = fn ($n) => number_format((int) $n, 0, ',', ' ') . ' Ar';
 $s = $saisie;
+$r = $recherche;
 ?><!doctype html>
 <html lang="fr">
 <head>
@@ -68,6 +69,31 @@ $s = $saisie;
         </button>
     </label>
   </form>
+</section>
+
+<section>
+  <h2>Prochaine arrivée libre</h2>
+  <form method="post" action="/prochaine-arrivee" class="grille">
+    <label>Bungalow
+      <select name="id_bungalow">
+        <?php foreach ($bungalows as $b): ?>
+          <option value="<?= $e($b['id']) ?>" <?= ((int) ($r['id_bungalow'] ?? 1) === (int) $b['id']) ? 'selected' : '' ?>>
+            <?= $e($b['nom']) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <label>Nombre de nuits
+      <input type="number" name="nuits" min="1" max="30" value="<?= $e($r['nuits'] ?? 1) ?>">
+    </label>
+    <label>Début de recherche
+      <input type="date" name="date_debut" value="<?= $e($r['date_debut'] ?? $jour) ?>">
+    </label>
+    <label>&nbsp;<button type="submit">Chercher</button></label>
+  </form>
+  <?php if ($rechercheMessage !== null): ?>
+    <p><?= $e($rechercheMessage) ?></p>
+  <?php endif; ?>
 </section>
 
 <?php if ($resultat): ?>
