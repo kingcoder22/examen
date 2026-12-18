@@ -8,6 +8,7 @@ require_once __DIR__ . '/../src/*';
 use Bungalows\Base;
 use Bungalows\Capacite;
 use Bungalows\Devis;
+use Bungalows\Paiement;
 use Bungalows\Sejour;
 use Bungalows\ValidateurDates;
 
@@ -53,12 +54,31 @@ Flight::route('GET /', fn () => page());
 
 Flight::route('POST /devis', function (): void {
     $saisie = demande();
+    $jour = ValidateurDates::jourDuFormulaire();
 
     $erreurs = ValidateurDates::verifierDates(
         $saisie['arrivee'],
         $saisie['depart'],
-        ValidateurDates::jourDuFormulaire()
+        $jour
     );
+    $resultat = ['erreurs' => $erreurs, 'lignes' => [], 'reservable' => false];
+
+    if ($erreurs === []) {
+        try {
+            $erreurs = (new Devis())->disponibilite($saisie);
+            if ($erreurs === []) {
+                $paiement = new Paiement();
+                $remise = $paiement->getRemiseApplicable($saisie, $jour);
+                $taxe = $paiement->getTaxe($saisie);
+
+                $resultat['lignes'] = [
+                    ['Remise', sprintf('%s (%d %%)', $remise['type'], $remise['pourcentage'])],
+                    ['Taxe de séjour (sur place)', $taxe],
+                ];
+            }
+        } catch (\Throwable $erreur) {
+            $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
+                . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
     $datesValides = $erreurs === [];
 
     try {
@@ -88,13 +108,11 @@ Flight::route('POST /devis', function (): void {
             . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
     }
 
+    $resultat['erreurs'] = $erreurs;
+
     page([
         'saisie' => $saisie,
-        'resultat' => [
-            'erreurs' => $erreurs,
-            'lignes' => $erreurs === [] ? [['Résultat', 'Demande acceptable']] : [],
-            'reservable' => false,
-        ],
+        'resultat' => $resultat,
     ]);
 });
 
