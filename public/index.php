@@ -53,6 +53,8 @@ Flight::route('GET /', fn () => page());
 
 Flight::route('POST /devis', function (): void {
     $saisie = demande();
+    $lignes = [];
+    $detail = [];
 
     $erreurs = ValidateurDates::verifierDates(
         $saisie['arrivee'],
@@ -70,18 +72,32 @@ Flight::route('POST /devis', function (): void {
             $erreurs[] = $err;
         }
 
-        $stmt = Base::ouvrir()->prepare('SELECT capacite FROM bungalow WHERE id = ?');
+        // capacité + prix de base du bungalow
+        $stmt = Base::ouvrir()->prepare('SELECT capacite, prix_nuit FROM bungalow WHERE id = ?');
         $stmt->execute([$saisie['id_bungalow']]);
-        $capacite = $stmt->fetchColumn();
+        $bungalow = $stmt->fetch();
 
-        if ($capacite === false) {
+        if ($bungalow === false) {
             $erreurs[] = 'Bungalow introuvable.';
-        } elseif (($err = Capacite::verifier($saisie['adultes'], $saisie['enfants'], (int) $capacite)) !== null) {
+        } elseif (($err = Capacite::verifier($saisie['adultes'], $saisie['enfants'], (int) $bungalow['capacite'])) !== null) {
             $erreurs[] = $err;
         }
 
         if ($datesValides) {
             $erreurs = array_merge($erreurs, (new Devis())->disponibilite($saisie));
+        }
+
+        // prix par nuit selon la saison, seulement si tout est valide
+        if ($erreurs === []) {
+            $total = 0;
+            foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
+                $pct = Saison::pourcentage($nuit);
+                // base × saison% / 100, arrondi à l'ariary le plus proche (0,5 vers le haut)
+                $prix = intdiv(2 * (int) $bungalow['prix_nuit'] * $pct + 100, 200);
+                $detail[] = [$nuit . " ($pct %)", $prix];
+                $total += $prix;
+            }
+            $lignes[] = ['Total des nuits', $total];
         }
     } catch (\Throwable $erreur) {
         $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
@@ -92,7 +108,8 @@ Flight::route('POST /devis', function (): void {
         'saisie' => $saisie,
         'resultat' => [
             'erreurs' => $erreurs,
-            'lignes' => $erreurs === [] ? [['Résultat', 'Demande acceptable']] : [],
+            'lignes' => $lignes,
+            'detail' => $detail,
             'reservable' => false,
         ],
     ]);
