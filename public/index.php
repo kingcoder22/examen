@@ -65,7 +65,9 @@ function verifierDate(string $arrivee, string $depart, string $jour): ?string
     if ($arrivee < $jour)    return "La date d'arrivée ne peut pas être dans le passé";
     if ($depart <= $arrivee) return "La date de départ doit être strictement après l'arrivée";
 
+    
     return null;
+
 }
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
