@@ -52,6 +52,9 @@ Flight::route('GET /', fn () => page());
 
 Flight::route('POST /devis', function (): void {
     $saisie = demande();
+    $lignes = [];
+    $detail = [];
+
     $jour = ValidateurDates::jourDuFormulaire();
     $erreurs = ValidateurDates::verifierDates(
         $saisie['arrivee'],
@@ -104,10 +107,141 @@ Flight::route('POST /devis', function (): void {
             $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
                 . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
         }
+
+        if ($datesValides && ($err = Sejour::verifierDuree($saisie['arrivee'], $saisie['depart'])) !== null) {
+            $erreurs[] = $err;
+        }
+
+        // capacité + prix de base du bungalow
+        $stmt = Base::ouvrir()->prepare('SELECT capacite, prix_nuit FROM bungalow WHERE id = ?');
+        $stmt->execute([$saisie['id_bungalow']]);
+        $bungalow = $stmt->fetch();
+
+        if ($bungalow === false) {
+            $erreurs[] = 'Bungalow introuvable.';
+        } elseif (($err = Capacite::verifier($saisie['adultes'], $saisie['enfants'], (int) $bungalow['capacite'])) !== null) {
+            $erreurs[] = $err;
+        }
+
+        if ($datesValides) {
+            $erreurs = array_merge($erreurs, (new Devis())->disponibilite($saisie));
+        }
+
+        // prix par nuit selon la saison, seulement si tout est valide
+        if ($erreurs === []) {
+            $total = 0;
+            foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
+                $pct = Saison::pourcentage($nuit);
+                // base × saison% / 100, arrondi à l'ariary le plus proche (0,5 vers le haut)
+                $prix = intdiv(2 * (int) $bungalow['prix_nuit'] * $pct + 100, 200);
+                $detail[] = [$nuit . " ($pct %)", $prix];
+                $total += $prix;
+            }
+            $lignes[] = ['Total des nuits', $total];
+        }
+    } catch (\Throwable $erreur) {
+        $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
+            . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
     }
 
     page([
         'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => $lignes,
+            'detail' => $detail,
+            'reservable' => false,Flight::route('POST /devis', function (): void {
+    $saisie = demande();
+
+    $erreurs = ValidateurDates::verifierDates(
+        $saisie['arrivee'],
+        $saisie['depart'],
+        ValidateurDates::jourDuFormulaire()
+    );
+    $datesValides = $erreurs === [];
+
+    try {
+        if (($err = Sejour::verifierAdultes($saisie['adultes'])) !== null) {
+            $erreurs[] = $err;
+        }
+
+        if ($datesValides && ($err = Sejour::verifierDuree($saisie['arrivee'], $saisie['depart'])) !== null) {
+            $erreurs[] = $err;
+        }
+
+        $stmt = Base::ouvrir()->prepare('SELECT capacite FROM bungalow WHERE id = ?');
+        $stmt->execute([$saisie['id_bungalow']]);
+        $capacite = $stmt->fetchColumn();
+
+        if ($capacite === false) {
+            $erreurs[] = 'Bungalow introuvable.';
+        } elseif (($err = Capacite::verifier($saisie['adultes'], $saisie['enfants'], (int) $capacite)) !== null) {
+            $erreurs[] = $err;
+        }
+
+        if ($datesValides) {
+            $erreurs = array_merge($erreurs, (new Devis())->disponibilite($saisie));
+        }
+    } catch (\Throwable $erreur) {
+        $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
+            . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
+    }
+
+    page([Flight::route('POST /devis', function (): void {
+    $saisie = demande();
+
+    $erreurs = ValidateurDates::verifierDates(
+        $saisie['arrivee'],
+        $saisie['depart'],
+        ValidateurDates::jourDuFormulaire()
+    );
+    $datesValides = $erreurs === [];
+
+    try {
+        if (($err = Sejour::verifierAdultes($saisie['adultes'])) !== null) {
+            $erreurs[] = $err;
+        }
+
+        if ($datesValides && ($err = Sejour::verifierDuree($saisie['arrivee'], $saisie['depart'])) !== null) {
+            $erreurs[] = $err;
+        }
+
+        $stmt = Base::ouvrir()->prepare('SELECT capacite FROM bungalow WHERE id = ?');
+        $stmt->execute([$saisie['id_bungalow']]);
+        $capacite = $stmt->fetchColumn();
+
+        if ($capacite === false) {
+            $erreurs[] = 'Bungalow introuvable.';
+        } elseif (($err = Capacite::verifier($saisie['adultes'], $saisie['enfants'], (int) $capacite)) !== null) {
+            $erreurs[] = $err;
+        }
+
+        if ($datesValides) {
+            $erreurs = array_merge($erreurs, (new Devis())->disponibilite($saisie));
+        }
+    } catch (\Throwable $erreur) {
+        $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
+            . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
+    }
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => $erreurs === [] ? [['Résultat', 'Demande acceptable']] : [],
+            'reservable' => false,
+        ],
+    ]);
+});
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => $erreurs === [] ? [['Résultat', 'Demande acceptable']] : [],
+            'reservable' => false,
+        ],
+    ]);
+});
+        ],
         'resultat' => ['erreurs' => $erreurs, 'lignes' => $lignes, 'reservable' => false],
     ]);
 });
