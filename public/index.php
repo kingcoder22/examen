@@ -1,6 +1,4 @@
-<?php
-declare(strict_types=1);
-
+﻿<?php
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
@@ -14,6 +12,7 @@ use Bungalows\Sejour;
 use Bungalows\SejourMinimal;
 use Bungalows\ValidateurDates;
 use Bungalows\WeekEnd;
+use Bungalows\Reservation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -144,5 +143,8 @@ Flight::route('POST /devis', function (): void {
             'reservable' => false,
         ],
     ]);
+});
+Flight::route('POST /reserver', function (): void {
+    Reservation::reserver(demande());
 });
 Flight::start();

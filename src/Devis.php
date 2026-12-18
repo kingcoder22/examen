@@ -3,11 +3,13 @@ declare(strict_types=1);
 
 namespace Bungalows;
 
+use PDO;
+
 final class Devis
 {
-    public function disponibilite(array $demande): array
+    public function disponibilite(array $demande, ?PDO $db = null): array
     {
-        $requete = Base::ouvrir()->prepare(
+        $requete = ($db ?? Base::ouvrir())->prepare(
             "SELECT
                 EXISTS (
                     SELECT 1 FROM reservation
