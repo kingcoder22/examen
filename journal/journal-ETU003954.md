@@ -14,7 +14,7 @@
 Messages de commit : une phrase courte en français, à l'infinitif ou au nom. Exemple : `Ajout du contrôle de capacité`.
 
 ## Journal
-
+- A cause des circonstances de l'autre binome, les taches que je devais accomplir etaient plus que prévu
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 1 | 18/12 11h39 | 1 | Disponibilité (R2) : chevauchements et fermetures | `84f1488` | reservation bungalow ylan le 04 mars au 06 chevauchement, reservation bungalow vanille le 01 mars au 08 mars 2027, le bungalow est fermé pour cette periode| Périodes interprétées avec arrivée incluse et départ exclu |
