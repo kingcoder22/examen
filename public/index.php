@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -69,7 +69,9 @@ Flight::route('POST /devis', function (): void {
             if (($erreur = Sejour::verifierDuree($saisie['arrivee'], $saisie['depart'])) !== null) {
                 $erreurs[] = $erreur;
             }
-
+            if(($erreur = Sejour::verifierSejourMinimal($saisie['arrivee'], $saisie['depart'])) !== []) {
+                $erreurs = array_merge($erreurs, $erreur);
+            }
             $requete = Base::ouvrir()->prepare('SELECT capacite FROM bungalow WHERE id = ?');
             $requete->execute([$saisie['id_bungalow']]);
             $capacite = $requete->fetchColumn();
