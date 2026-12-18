@@ -2,10 +2,14 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../src/*';
+
 
 use Bungalows\Base;
+use Bungalows\Capacite;
 use Bungalows\Devis;
 use Bungalows\Paiement;
+use Bungalows\Sejour;
 use Bungalows\ValidateurDates;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -51,6 +55,7 @@ Flight::route('GET /', fn () => page());
 Flight::route('POST /devis', function (): void {
     $saisie = demande();
     $jour = ValidateurDates::jourDuFormulaire();
+
     $erreurs = ValidateurDates::verifierDates(
         $saisie['arrivee'],
         $saisie['depart'],
@@ -74,7 +79,33 @@ Flight::route('POST /devis', function (): void {
         } catch (\Throwable $erreur) {
             $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
                 . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
+    $datesValides = $erreurs === [];
+
+    try {
+        if (($err = Sejour::verifierAdultes($saisie['adultes'])) !== null) {
+            $erreurs[] = $err;
         }
+
+        if ($datesValides && ($err = Sejour::verifierDuree($saisie['arrivee'], $saisie['depart'])) !== null) {
+            $erreurs[] = $err;
+        }
+
+        $stmt = Base::ouvrir()->prepare('SELECT capacite FROM bungalow WHERE id = ?');
+        $stmt->execute([$saisie['id_bungalow']]);
+        $capacite = $stmt->fetchColumn();
+
+        if ($capacite === false) {
+            $erreurs[] = 'Bungalow introuvable.';
+        } elseif (($err = Capacite::verifier($saisie['adultes'], $saisie['enfants'], (int) $capacite)) !== null) {
+            $erreurs[] = $err;
+        }
+
+        if ($datesValides) {
+            $erreurs = array_merge($erreurs, (new Devis())->disponibilite($saisie));
+        }
+    } catch (\Throwable $erreur) {
+        $erreurs[] = 'Erreur PHP : ' . $erreur->getMessage()
+            . ' (' . $erreur->getFile() . ':' . $erreur->getLine() . ')';
     }
 
     $resultat['erreurs'] = $erreurs;
