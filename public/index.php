@@ -52,8 +52,42 @@ function jourDuFormulaire(): string
 
 Flight::route('GET /', fn () => page());
 
+function dateValide(String $s): bool{
+    $date = DateTime::createFromFormat('Y-m-d', $s);
+    return $date !==false && $date->format('Y-m-d') === $s;
+}
+
+function verifierDate(string $arrivee, string $depart, string $jour): ?string
+{
+    if (!dateValide($arrivee)) return "La date d'arrivée n'est pas valide";
+    if (!dateValide($depart))  return "La date de départ n'est pas valide";
+
+    if ($arrivee < $jour)    return "La date d'arrivée ne peut pas être dans le passé";
+    if ($depart <= $arrivee) return "La date de départ doit être strictement après l'arrivée";
+
+    
+    return null;
+
+}
+
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
 //   POST /devis          calcule et affiche le devis, ou les refus
+
+Flight::route('POST /devis', function () {
+    $saisie = demande();
+    $erreurs = verifierDates($saisie['arrivee'], $saisie['depart'], jourDuFormulaire());
+    // R2, R3... : $erreurs = array_merge($erreurs, ...);
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => $erreurs,
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => $erreurs === [],
+        ],
+    ]);
+});
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 
