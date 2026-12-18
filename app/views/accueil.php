@@ -54,7 +54,19 @@ $s = $saisie;
     <label>Date du jour (simulation) <input type="date" name="jour" value="<?= $e($jour) ?>"></label>
     <label>Adultes <input type="number" name="adultes" min="0" value="<?= $e($s['adultes'] ?? 2) ?>"></label>
     <label>Enfants (moins de 12 ans) <input type="number" name="enfants" min="0" value="<?= $e($s['enfants'] ?? 0) ?>"></label>
-    <label>&nbsp;<button type="submit">Calculer le devis</button></label>
+    <label>
+        &nbsp;
+        <button type="submit" formaction="/devis">
+            Calculer le devis
+        </button>
+    </label>
+
+    <label>
+        &nbsp;
+        <button type="submit" formaction="/reserver">
+            Créer la réservation
+        </button>
+    </label>
   </form>
 </section>
 
