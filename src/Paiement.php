@@ -37,6 +37,12 @@ final class Paiement
 
     public function getRemiseFidelite(array $reservation, string $jour): int
     {
+        foreach (Dates::nuits($reservation['arrivee'], $reservation['depart']) as $nuit) {
+            if (Saison::pourcentage($nuit) === 150) {
+                return 0;
+            }
+        }
+
         $db = Base::ouvrir();
         $requete = $db->prepare(
             "SELECT COUNT(*) FROM reservation
@@ -77,14 +83,14 @@ final class Paiement
     public function appliquerRemise(array $reservation, int $sousTotal, string $jour): array
     {
         $remise = $this->getRemiseApplicable($reservation, $jour);
-        $montant = (int) round(
-            $sousTotal * $remise['pourcentage'] / 100,
-            0,
-            PHP_ROUND_HALF_UP
+        $montant = intdiv(
+            $sousTotal * $remise['pourcentage'] + 50,
+            100
         );
 
         return $remise + ['montant' => $montant];
     }
+
     public function getTaxe(array $reservation): int
     {
         $nombreNuits = Dates::ecartJours(
